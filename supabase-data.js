@@ -104,7 +104,7 @@
     if(!rows?.[0])throw new Error('The data could not be saved.');
     return {id:rows[0].id,parentId:rows[0].parent_id||null,type:rows[0].node_type,title:rows[0].title,content:rows[0].content||'',paperCode:rows[0].paper_code,subjectName:rows[0].subject_name||'',createdAt:stamp(rows[0].created_at),updatedAt:stamp(rows[0].updated_at),createdBy:rows[0].created_by,updatedBy:rows[0].updated_by};
   }
-  async function deleteStudyDataNode(id){if(!workspaceId)throw new Error('Sign in to delete shared study data.');return remove('study_data_nodes',`workspace_id=eq.${q(workspaceId)}&id=eq.${q(id)}`)}
+  async function deleteStudyDataNode(id){if(!workspaceId)throw new Error('Sign in to delete shared study data.');const rows=await getAll('study_data_nodes',`select=node_type&workspace_id=eq.${q(workspaceId)}&id=eq.${q(id)}`);if(rows[0]?.node_type!=='entry')throw new Error('Paper and subject branches are protected from deletion.');return remove('study_data_nodes',`workspace_id=eq.${q(workspaceId)}&id=eq.${q(id)}`)}
   async function subjectId(name) {
     if(subjectsByName.has(name)) return subjectsByName.get(name);
     const r=await saveSubject(name); if(!r?.id) throw new Error(`Could not create subject: ${name}`); return r.id;
