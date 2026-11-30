@@ -20,6 +20,7 @@
     return data;
   }
   function ready() { return Boolean(base && publicKey); }
+  function hasStoredSession() { const value=readSession(); return Boolean(value?.access_token&&value?.user); }
   function endpoint(path) { if (!ready()) throw new Error('App configuration is missing.'); return `${base}${path}`; }
   function appRedirectUrl() {
     const path = window.location.pathname;
@@ -28,6 +29,7 @@
   }
   async function getUser(accessToken) { return request(endpoint('/auth/v1/user'), {}, accessToken); }
   let redirectResult = null;
+  let refreshInFlight = null;
   async function consumeAuthRedirect() {
     const url = new URL(window.location.href);
     const hash = new URLSearchParams(url.hash.replace(/^#/, ''));
@@ -73,11 +75,16 @@
     return result;
   }
   async function refresh() {
-    const session = readSession();
-    if (!session?.refresh_token) return null;
-    const result = await request(endpoint('/auth/v1/token?grant_type=refresh_token'), {method:'POST', body:JSON.stringify({refresh_token:session.refresh_token})});
-    saveSession(result);
-    return result;
+    if (refreshInFlight) return refreshInFlight;
+    refreshInFlight = (async () => {
+      const session = readSession();
+      if (!session?.refresh_token) return null;
+      const result = await request(endpoint('/auth/v1/token?grant_type=refresh_token'), {method:'POST', body:JSON.stringify({refresh_token:session.refresh_token})});
+      saveSession(result);
+      return result;
+    })();
+    try { return await refreshInFlight; }
+    finally { refreshInFlight = null; }
   }
   async function session() {
     if (window.location.hash.includes('access_token=') || new URLSearchParams(window.location.search).has('code') || new URLSearchParams(window.location.search).has('auth')) await consumeAuthRedirect();
@@ -115,5 +122,5 @@
     saveSession({...s,user:result});
     return result;
   }
-  window.EdvantageAuth = {ready,probe,signUp,signIn,resendSignup,signOut,session,updateUser,consumeAuthRedirect,get redirectResult(){return redirectResult},api,rpc,config:{url:base,configured:ready()}};
+  window.EdvantageAuth = {ready,probe,hasStoredSession,signUp,signIn,resendSignup,signOut,session,updateUser,consumeAuthRedirect,get redirectResult(){return redirectResult},api,rpc,config:{url:base,configured:ready()}};
 })();

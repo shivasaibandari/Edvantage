@@ -46,40 +46,41 @@
     const data=await loadWorkspace();
     return {workspaceId,role:membership.role,data};
   }
-  async function loadWorkspace() {
+  async function loadWorkspace(options={}) {
     if (!workspaceId||!userId) throw new Error('Sign in to load the workspace.');
-    const w=`workspace_id=eq.${q(workspaceId)}`;
-    const notionNotesPromise=loadNotionNotes().catch(error=>{notionSyncIssue=error.message||'Notion could not be reached.';return []});
-    const [papers,subjects,themes,keywords,keySubjects,keyPapers,questions,answers,answerVersions,practice,profiles,noteRows]=await Promise.all([
+    const route=options.scope||location.pathname.split('/').pop()||'dashboard.html';
+    const all=route==='all',dashboard=all||route==='dashboard.html'||route==='index.html',notesPage=all||dashboard||route==='notes.html',pyqPage=all||dashboard||route==='pyq.html',keywordPage=all||dashboard||route==='keywords.html',settingsPage=all||route==='settings.html';
+    const needsQuestions=pyqPage||settingsPage,needsAnswers=all||route==='pyq.html',needsKeywords=keywordPage,needsPractice=pyqPage||dashboard,needsSubjects=pyqPage||keywordPage||notesPage,needsAllProfiles=all||notesPage||pyqPage;
+    const workspace=`workspace_id=eq.${q(workspaceId)}`,none=Promise.resolve([]),load=(enabled,table,params)=>enabled?getAll(table,params):none;
+    const notionNotesPromise=notesPage?loadNotionNotes().catch(error=>{notionSyncIssue=error.message||'Notion could not be reached.';return []}):none;
+    const studyDataPromise=route==='data.html'?loadStudyData():none;
+    const [papers,subjects,themes,keywords,keySubjects,keyPapers,questions,answers,practice,profiles,noteRows,dataNodes]=await Promise.all([
       getAll('paper_tags','select=*&order=sort_order.asc'),
-      getAll('subjects',`select=*&${w}&order=normalized_name.asc`),
-      getAll('themes',`select=*&${w}&order=normalized_name.asc`),
-      getAll('keywords',`select=*&${w}&order=term.asc`),
-      getAll('keyword_subjects',`select=*&${w}`),
-      getAll('keyword_papers',`select=*&${w}`),
-      getAll('pyq_questions',`select=*&${w}&order=year.desc,id.asc`),
-      getAll('pyq_answers',`select=*&${w}`),
-      getAll('pyq_answer_versions',`select=*&${w}&order=changed_at.desc`),
-      getAll('pyq_practice',`select=*&${w}&user_id=eq.${q(userId)}`),
-      getAll('profiles','select=id,display_name,preferences'),
-      notionNotesPromise
+      load(needsSubjects,'subjects',`select=*&${workspace}&order=normalized_name.asc`),
+      load(needsQuestions,'themes',`select=*&${workspace}&order=normalized_name.asc`),
+      load(needsKeywords,'keywords',`select=*&${workspace}&order=term.asc`),
+      load(needsKeywords,'keyword_subjects',`select=*&${workspace}`),
+      load(needsKeywords,'keyword_papers',`select=*&${workspace}`),
+      load(needsQuestions,'pyq_questions',`select=*&${workspace}&order=year.desc,id.asc`),
+      load(needsAnswers,'pyq_answers',`select=*&${workspace}`),
+      load(needsPractice,'pyq_practice',`select=*&${workspace}&user_id=eq.${q(userId)}`),
+      getAll('profiles',needsAllProfiles?'select=id,display_name,preferences':`select=id,display_name,preferences&id=eq.${q(userId)}`),
+      notionNotesPromise,
+      studyDataPromise
     ]);
     papersByCode=new Map(papers.map(p=>[p.code,p.id]));
     subjectsByName=new Map(subjects.map(s=>[s.name,s.id]));
     themesByName=new Map(themes.map(t=>[`${t.subject_id}::${norm(t.name)}`,t.id]));
-    const profilesById=new Map(profiles.map(p=>[p.id,p.display_name]));
     const paperCodes=new Map(papers.map(p=>[p.id,p.code]));
     const subjectNames=new Map(subjects.map(s=>[s.id,s.name]));
     const themeNames=new Map(themes.map(t=>[t.id,t.name]));
     const byNote=(rows,key)=>{const m=new Map();for(const r of rows){const a=m.get(r[key])||[];a.push(r);m.set(r[key],a)}return m};
     const kvS=byNote(keySubjects,'keyword_id'),kvP=byNote(keyPapers,'keyword_id');
-    const av=byNote(answerVersions,'question_id');
     const keywordRows=keywords.map(k=>({id:k.id,text:k.term,subjects:(kvS.get(k.id)||[]).map(x=>subjectNames.get(x.subject_id)).filter(Boolean),papers:(kvP.get(k.id)||[]).map(x=>paperCodes.get(x.paper_id)).filter(Boolean),createdBy:k.created_by,createdAt:stamp(k.created_at)}));
     const questionRows=questions.map(x=>({id:x.id,year:x.year,paper:paperCodes.get(x.paper_id)||'',number:x.question_number,text:x.question_text,subject:subjectNames.get(x.subject_id)||'',theme:themeNames.get(x.theme_id)||'',area:x.syllabus_area||'',sourcePage:x.source_page||null,sourceDocument:x.source_document||'',kind:x.question_kind||'question',metadata:x.source_metadata||{},marks:x.marks,wordLimit:x.word_limit,createdBy:x.created_by}));
-    const answersByQuestion={};
-    for(const a of answers) answersByQuestion[a.question_id]={content:a.content?.html||'',createdBy:a.created_by,updatedBy:a.updated_by,createdAt:stamp(a.created_at),updatedAt:stamp(a.updated_at),version:a.version,history:(av.get(a.question_id)||[]).map(v=>({content:v.content?.html||'',updatedBy:v.changed_by,updatedAt:stamp(v.changed_at)}))};
-    const progressByUser={}; for(const p of practice) progressByUser[`${userId}:${p.question_id}`]=p.practiced_at||true;
-    return {notes:noteRows,subjects:[...new Set([...subjects.map(s=>s.name),...notionSubjectOptions])],keywords:keywordRows,questions:questionRows,answers:answersByQuestion,practice:progressByUser,users:profiles.map(p=>({id:p.id,name:p.display_name||'Edvantage user',email:'',role:p.id===userId?'Editor':'User'})),currentUser:userId,papers,theme:profiles.find(p=>p.id===userId)?.preferences?.theme||'light'};
+    const answersByQuestion={}; for(const a of answers)answersByQuestion[a.question_id]={content:a.content?.html||'',createdBy:a.created_by,updatedBy:a.updated_by,createdAt:stamp(a.created_at),version:a.version,history:[]};
+    const progressByUser={};for(const p of practice)progressByUser[`${userId}:${p.question_id}`]=p.practiced_at||true;
+    return {notes:noteRows,subjects:[...new Set([...subjects.map(s=>s.name),...notionSubjectOptions])],keywords:keywordRows,questions:questionRows,answers:answersByQuestion,practice:progressByUser,users:profiles.map(p=>({id:p.id,name:p.display_name||'Edvantage user',email:'',role:p.id===userId?'Editor':'User'})),currentUser:userId,papers,dataNodes,theme:profiles.find(p=>p.id===userId)?.preferences?.theme||null};
   }
   async function saveSubject(name) {
     const rows=await post('subjects',[{workspace_id:workspaceId,name,created_by:userId}],'workspace_id,normalized_name');
@@ -215,7 +216,7 @@
   }
   async function notionRequest(method, body, id) {
     const session=await api.session();
-    if(!session?.access_token)throw new Error('Sign in to access shared notes.');
+    if(!session?.access_token)throw new Error('Your Edvantage session has expired. Sign in again to access shared notes.');
     const url='/api/notion/notes'+(id?`?id=${encodeURIComponent(id)}`:'');
     const response=await fetch(url,{method,headers:{Authorization:`Bearer ${session.access_token}`,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
     const data=await response.json().catch(()=>({}));

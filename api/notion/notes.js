@@ -33,14 +33,25 @@ async function notion(path, init = {}) {
 
 async function requireUser(req) {
   const bearer = req.headers.authorization || '';
-  if (!bearer.startsWith('Bearer ')) return false;
-  const response = await fetch(`${supabaseUrl().replace(/\/$/, '')}/auth/v1/user`, {
-    headers: {
-      apikey: supabaseKey(),
-      Authorization: bearer
-    }
+  if (!/^Bearer\s+/i.test(bearer)) return {ok:false,status:401,error:'Your Edvantage session is missing. Sign in again to access shared notes.'};
+  const accessToken = bearer.replace(/^Bearer\s+/i, '');
+  const expectedUrl = supabaseUrl().replace(/\/$/, '');
+  let issuer = '';
+  try {
+    const payload = accessToken.split('.')[1];
+    issuer = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')).iss || '';
+  } catch {}
+  if (issuer && issuer.replace(/\/auth\/v1\/?$/, '') !== expectedUrl) {
+    return {ok:false,status:503,error:'The Notes API is connected to a different Supabase project than this Edvantage session. Set Vercel SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to the same project used by the app, then redeploy.'};
+  }
+  const response = await fetch(`${expectedUrl}/auth/v1/user`, {
+    headers: { apikey: supabaseKey(), Authorization: `Bearer ${accessToken}` }
   });
-  return response.ok;
+  if (response.ok) return {ok:true};
+  if (response.status === 401) {
+    return {ok:false,status:503,error:'Supabase could not verify the Edvantage session. Check that Vercel SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY match the app’s Supabase project, then redeploy.'};
+  }
+  return {ok:false,status:502,error:`Supabase session verification failed (${response.status}). Try again shortly.`};
 }
 
 async function listChildren(blockId, depth = 0) {
@@ -218,7 +229,8 @@ module.exports = async function handler(req, res) {
     return send(res, 503, { error: 'Notion sync is not configured on the server yet.' });
   }
   try {
-    if (!await requireUser(req)) return send(res, 401, { error: 'Sign in to access shared notes.' });
+    const authentication = await requireUser(req);
+    if (!authentication.ok) return send(res, authentication.status, { error: authentication.error });
     if (req.method === 'GET') {
       const id = String(req.query?.id || '');
       if (id) {
