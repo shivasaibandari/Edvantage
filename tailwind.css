@@ -1065,3 +1065,55 @@ body.dark .data-schema-warning { background:#3b2b1c;color:#f7ddc4;border-color:#
 .pacman-button-icon .pacman { position:absolute;left:0;top:0;width:28px;height:14px;transform:scale(.4);transform-origin:top left; }
 .pacman-button-icon .pacman::before { top:14px;width:28px;height:14px; }
 .pacman-button-icon .pacman::after { top:10px;left:10px;width:8px;height:8px; }
+
+/* Auth is Access-first; loading remains an overlay on the active page. */
+.access-page { width:min(100%,640px); }
+.access-panels { grid-template-columns:minmax(0,1fr); }
+.access-switch { display:flex;justify-content:center;gap:6px;color:var(--muted);font-size:14px; }
+.auth-switch { justify-self:center;border:0;background:transparent;color:var(--muted);padding:8px 12px;font:inherit;cursor:pointer; }
+.auth-switch b { color:var(--accent-dark); }
+.auth-switch:hover { text-decoration:underline; }
+.auth-confirmation { margin:clamp(20px,8vh,90px) auto 0; }
+.auth-confirm-actions { display:flex;flex-wrap:wrap;gap:10px;margin-top:12px; }
+.auth-confirm-actions>* { flex:1 1 190px; }
+.app-loading-overlay { position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:var(--loader-overlay);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px); }
+.app-loading-overlay .pacman-loading { min-width:min(260px,85vw);min-height:170px;padding:22px 34px;border:1px solid var(--rule);border-radius:22px;background:var(--raised);box-shadow:0 22px 70px #0003; }
+:root { --loader-color:#ed934d;--loader-overlay:rgb(33 26 20 / 22%); }
+body.dark { --loader-color:#f4b05c;--loader-overlay:rgb(0 0 0 / 42%); }
+.pacman,.pacman::before { background:var(--loader-color); }
+@keyframes pacman-balls { 0%{opacity:.7;box-shadow:70px 0 0 0 var(--loader-color),120px 0 0 0 var(--loader-color),170px 0 0 0 var(--loader-color),220px 0 0 0 var(--loader-color)}100%{box-shadow:20px 0 0 0 var(--loader-color),70px 0 0 0 var(--loader-color),120px 0 0 0 var(--loader-color),170px 0 0 0 var(--loader-color)} }
+@media(prefers-reduced-motion:reduce){.pacman::after{box-shadow:70px 0 0 var(--loader-color),120px 0 0 var(--loader-color),170px 0 var(--loader-color)}}
+@media(max-width:680px){.app-loading-overlay{padding:14px}.app-loading-overlay .pacman-loading{min-width:min(230px,90vw)}}
+
+/* One centered Edvantage header; navigation, search and account actions live in its menu. */
+body.is-auth-gate .site-header { display:none; }
+.site-header { position:relative!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important; }
+.site-header-inner { min-height:86px!important; }
+.site-header .brand { left:50%!important; }
+.site-header .brand-mark,.brand-mark,.auth-gate-mark { display:grid;place-items:center;background:linear-gradient(145deg,#fff0ae 0%,#f4d56f 54%,#d7ae45 100%)!important;color:#302815!important;border:1px solid #fff2be!important;border-radius:17px!important;box-shadow:inset 0 1px 0 #fff9d8,0 6px 18px #3a29151e!important;font-weight:850!important; }
+.site-header .brand-mark { width:50px;height:50px;font-size:30px;letter-spacing:-.1em; }
+.access-brand .auth-gate-mark { width:64px;height:64px;font-size:38px;margin:0; }
+.brand-menu-trigger.avatar { display:grid;place-items:center;width:52px;height:52px;padding:0;border:0;background:transparent;box-shadow:none; }
+.brand-menu-trigger .brand-mark { width:48px;height:48px;font-size:28px; }
+.header-actions { right:clamp(12px,3vw,40px)!important; }
+.account-popover.app-menu { width:min(320px,calc(100vw - 24px));max-height:min(78vh,620px);overflow:auto;padding:10px;border-radius:20px;background:color-mix(in srgb,var(--raised) 88%,transparent);backdrop-filter:blur(30px) saturate(165%);-webkit-backdrop-filter:blur(30px) saturate(165%); }
+.app-menu-search { display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:11px 12px!important;border:1px solid var(--rule)!important;background:color-mix(in srgb,var(--paper) 70%,transparent)!important;color:var(--muted)!important; }
+.app-menu-search svg { width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8; }
+.app-menu-search kbd { margin-left:auto;font:inherit;font-size:11px;color:var(--faint); }
+.app-menu-nav { display:grid;gap:5px; }
+.app-menu-nav a { display:flex;align-items:center;min-height:42px;padding:9px 14px;border:1px solid color-mix(in srgb,var(--accent) 12%,var(--rule));border-radius:999px;background:color-mix(in srgb,var(--paper) 54%,transparent);color:var(--ink);text-decoration:none;font-weight:550; }
+.app-menu-nav a:hover,.app-menu-nav a.active { background:var(--accent-pale);color:var(--accent-dark); }
+.app-menu-divider { height:1px;margin:8px 3px;background:var(--rule); }
+.account-popover.app-menu>a,.account-popover.app-menu>button { min-height:42px; }
+.note-reader-content { margin-top:22px;padding:clamp(20px,4vw,44px);border:1px solid var(--rule);border-radius:22px;background:color-mix(in srgb,var(--raised) 92%,transparent);box-shadow:0 14px 38px color-mix(in srgb,#39291a 8%,transparent),inset 0 1px 0 color-mix(in srgb,#fff 72%,transparent); }
+.note-reader-content>*:first-child { margin-top:0; }
+.note-reader-content>*:last-child { margin-bottom:0; }
+.note-reader-content pre { max-width:100%;overflow:auto;padding:16px;border-radius:12px;background:color-mix(in srgb,var(--color-paper-deep) 62%,transparent); }
+.note-reader-content code { padding:.12em .32em;border-radius:5px;background:color-mix(in srgb,var(--accent-pale) 65%,transparent); }
+.note-reader-content pre code { padding:0;background:transparent; }
+.note-reader-content table { display:block;max-width:100%;overflow:auto;border-collapse:collapse; }
+.note-reader-content th,.note-reader-content td { padding:8px 12px;border:1px solid var(--rule);text-align:left; }
+.note-reader-content blockquote { margin:1em 0;padding:.6em 1em;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent-pale) 30%,transparent); }
+body.dark .account-popover.app-menu { background:color-mix(in srgb,var(--paper) 88%,transparent);border-color:#ffffff26; }
+body.dark .note-reader-content { background:color-mix(in srgb,var(--paper) 94%,transparent);box-shadow:0 16px 42px #0003,inset 0 1px 0 #ffffff12; }
+@media(max-width:520px){.site-header-inner{min-height:72px!important;padding-inline:12px}.site-header .brand-mark{width:40px;height:40px;font-size:24px;border-radius:14px!important}.site-header .brand{gap:8px}.site-header .brand b{font-size:17px}.brand-menu-trigger.avatar{width:44px;height:44px}.brand-menu-trigger .brand-mark{width:42px;height:42px;font-size:25px}.header-actions{right:9px!important}.note-reader-content{padding:18px;border-radius:16px}}
