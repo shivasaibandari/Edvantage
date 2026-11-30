@@ -49,7 +49,8 @@
   async function loadWorkspace() {
     if (!workspaceId||!userId) throw new Error('Sign in to load the workspace.');
     const w=`workspace_id=eq.${q(workspaceId)}`;
-    const [papers,subjects,themes,keywords,keySubjects,keyPapers,questions,answers,answerVersions,practice,profiles]=await Promise.all([
+    const notionNotesPromise=loadNotionNotes().catch(error=>{notionSyncIssue=error.message||'Notion could not be reached.';return []});
+    const [papers,subjects,themes,keywords,keySubjects,keyPapers,questions,answers,answerVersions,practice,profiles,noteRows]=await Promise.all([
       getAll('paper_tags','select=*&order=sort_order.asc'),
       getAll('subjects',`select=*&${w}&order=normalized_name.asc`),
       getAll('themes',`select=*&${w}&order=normalized_name.asc`),
@@ -60,7 +61,8 @@
       getAll('pyq_answers',`select=*&${w}`),
       getAll('pyq_answer_versions',`select=*&${w}&order=changed_at.desc`),
       getAll('pyq_practice',`select=*&${w}&user_id=eq.${q(userId)}`),
-      getAll('profiles','select=id,display_name,preferences')
+      getAll('profiles','select=id,display_name,preferences'),
+      notionNotesPromise
     ]);
     papersByCode=new Map(papers.map(p=>[p.code,p.id]));
     subjectsByName=new Map(subjects.map(s=>[s.name,s.id]));
@@ -72,9 +74,6 @@
     const byNote=(rows,key)=>{const m=new Map();for(const r of rows){const a=m.get(r[key])||[];a.push(r);m.set(r[key],a)}return m};
     const kvS=byNote(keySubjects,'keyword_id'),kvP=byNote(keyPapers,'keyword_id');
     const av=byNote(answerVersions,'question_id');
-    let noteRows=[];
-    try { noteRows=await loadNotionNotes(); }
-    catch(error) { notionSyncIssue=error.message||'Notion could not be reached.'; }
     const keywordRows=keywords.map(k=>({id:k.id,text:k.term,subjects:(kvS.get(k.id)||[]).map(x=>subjectNames.get(x.subject_id)).filter(Boolean),papers:(kvP.get(k.id)||[]).map(x=>paperCodes.get(x.paper_id)).filter(Boolean),createdBy:k.created_by,createdAt:stamp(k.created_at)}));
     const questionRows=questions.map(x=>({id:x.id,year:x.year,paper:paperCodes.get(x.paper_id)||'',number:x.question_number,text:x.question_text,subject:subjectNames.get(x.subject_id)||'',theme:themeNames.get(x.theme_id)||'',area:x.syllabus_area||'',sourcePage:x.source_page||null,sourceDocument:x.source_document||'',kind:x.question_kind||'question',metadata:x.source_metadata||{},marks:x.marks,wordLimit:x.word_limit,createdBy:x.created_by}));
     const answersByQuestion={};
@@ -92,6 +91,20 @@
     await remove('subjects',`workspace_id=eq.${q(workspaceId)}&id=eq.${q(id)}`);
     subjectsByName.delete(name);
   }
+  async function loadStudyData(){
+    if(!workspaceId)throw new Error('Sign in to load shared study data.');
+    const rows=await getAll('study_data_nodes',`select=*&workspace_id=eq.${q(workspaceId)}&order=created_at.asc,id.asc`);
+    return rows.map(row=>({id:row.id,parentId:row.parent_id||null,type:row.node_type,title:row.title,content:row.content||'',paperCode:row.paper_code,subjectName:row.subject_name||'',createdAt:stamp(row.created_at),updatedAt:stamp(row.updated_at),createdBy:row.created_by,updatedBy:row.updated_by}));
+  }
+  async function saveStudyDataNode(node){
+    if(!workspaceId||!userId)throw new Error('Sign in to save shared study data.');
+    const now=new Date().toISOString(),row={id:node.id||crypto.randomUUID(),workspace_id:workspaceId,parent_id:node.parentId||null,node_type:node.type,title:String(node.title||'').trim(),content:String(node.content||''),paper_code:node.paperCode,subject_name:node.subjectName||null,created_by:node.createdBy||userId,updated_by:userId,updated_at:now};
+    if(!row.title)throw new Error('Add a title before saving.');
+    const rows=await post('study_data_nodes',[row],'id');
+    if(!rows?.[0])throw new Error('The data could not be saved.');
+    return {id:rows[0].id,parentId:rows[0].parent_id||null,type:rows[0].node_type,title:rows[0].title,content:rows[0].content||'',paperCode:rows[0].paper_code,subjectName:rows[0].subject_name||'',createdAt:stamp(rows[0].created_at),updatedAt:stamp(rows[0].updated_at),createdBy:rows[0].created_by,updatedBy:rows[0].updated_by};
+  }
+  async function deleteStudyDataNode(id){if(!workspaceId)throw new Error('Sign in to delete shared study data.');return remove('study_data_nodes',`workspace_id=eq.${q(workspaceId)}&id=eq.${q(id)}`)}
   async function subjectId(name) {
     if(subjectsByName.has(name)) return subjectsByName.get(name);
     const r=await saveSubject(name); if(!r?.id) throw new Error(`Could not create subject: ${name}`); return r.id;
@@ -296,5 +309,5 @@
   async function saveDisplayName(name) {
     return api.api(`profiles?id=eq.${q(userId)}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({display_name:name})});
   }
-  window.EdvantageData={connectUser,loadWorkspace,loadNotionNotes,loadNotionNoteContent,notionSubjects,notionCanNest,notionError,saveSubject,deleteSubject,saveNote,deleteNote,saveKeyword,deleteKeyword,saveQuestion,saveQuestions,setPractice,saveAnswer,resetProgress,syncTheme,saveDisplayName,workspace:()=>workspaceId,user:()=>userId};
+  window.EdvantageData={connectUser,loadWorkspace,loadNotionNotes,loadNotionNoteContent,notionSubjects,notionCanNest,notionError,saveSubject,deleteSubject,loadStudyData,saveStudyDataNode,deleteStudyDataNode,saveNote,deleteNote,saveKeyword,deleteKeyword,saveQuestion,saveQuestions,setPractice,saveAnswer,resetProgress,syncTheme,saveDisplayName,workspace:()=>workspaceId,user:()=>userId};
 })();
