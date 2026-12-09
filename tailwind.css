@@ -1119,6 +1119,10 @@ body.app-menu-open .site-header { z-index:40!important; }
 .note-reader-content pre code { padding:0;background:transparent; }
 .note-reader-content table { display:block;max-width:100%;overflow:auto;border-collapse:collapse; }
 .note-reader-content th,.note-reader-content td { padding:8px 12px;border:1px solid var(--rule);text-align:left; }
+.note-reader-content .note-table-scroll { width:100%;max-width:100%;margin:1.25rem 0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;border:1px solid var(--rule);border-radius:12px;scrollbar-width:thin; }
+.note-reader-content .note-table-scroll:focus-visible { outline:3px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:3px; }
+.note-reader-content .note-table-scroll>table { display:table;width:max-content;min-width:100%;max-width:none;overflow:visible;border-collapse:collapse;margin:0; }
+.note-reader-content .note-table-scroll th,.note-reader-content .note-table-scroll td { min-width:112px;max-width:360px;white-space:normal;overflow-wrap:anywhere;vertical-align:top; }
 .note-reader-content blockquote { margin:1em 0;padding:.6em 1em;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent-pale) 30%,transparent); }
 body.dark .account-popover.app-menu { background:color-mix(in srgb,var(--paper) 88%,transparent);border-color:#ffffff26; }
 body.dark .note-reader-content { background:color-mix(in srgb,var(--paper) 94%,transparent);box-shadow:0 16px 42px #0003,inset 0 1px 0 #ffffff12; }

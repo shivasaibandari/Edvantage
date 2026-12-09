@@ -1,6 +1,11 @@
 const NOTION_VERSION = '2026-03-11';
 const DEFAULT_DATA_SOURCE_ID = '416d1ba9-def4-8045-b320-000b2a0bb120';
-const notionToken = () => process.env.NOTION_API_KEY || process.env.NOTION_API_TOKEN || process.env.NOTION_TOKEN;
+const notionToken = () => {
+  const raw = process.env.NOTION_API_KEY || process.env.NOTION_API_TOKEN || process.env.NOTION_TOKEN || '';
+  // Vercel env values are sometimes pasted with surrounding quotes or a
+  // `Bearer ` prefix. Notion expects only the integration secret here.
+  return raw.trim().replace(/^Bearer\s+/i, '').replace(/^(["'])(.*)\1$/, '$2').trim();
+};
 const dataSourceId = () => process.env.NOTION_DATA_SOURCE_ID || DEFAULT_DATA_SOURCE_ID;
 const supabaseUrl = () => process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const supabaseKey = () => process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
@@ -24,7 +29,10 @@ async function notion(path, init = {}) {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(data.message || `Notion returned ${response.status}`);
+    const message = response.status === 401
+      ? 'Notion rejected the integration token. Update NOTION_API_KEY in Vercel with the current Internal Integration Secret, then redeploy.'
+      : data.message || `Notion returned ${response.status}`;
+    const error = new Error(message);
     error.status = response.status;
     throw error;
   }
