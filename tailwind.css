@@ -1387,3 +1387,17 @@ body { overflow-x:clip; }
   .psir-delta-head,.psir-delta-row { grid-template-columns:minmax(0,1fr) 37px 37px 46px;gap:3px;font-size:9px; }
   .psir-mark-size-row { grid-template-columns:42px minmax(0,1fr) 62px;gap:5px;font-size:10px; }
 }
+@media(max-width:760px) {
+  .psir-long-score-row { grid-template-columns:minmax(0,1fr) minmax(0,34%);gap:7px 10px;padding-block:12px; }
+  .psir-long-score-row .psir-score-name { grid-column:1;grid-row:1; }
+  .psir-long-score-row .psir-score-bar { grid-column:1;grid-row:2; }
+  .psir-long-score-row .psir-score-value { grid-column:2;grid-row:1/3;align-self:center;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:right;font-size:11px;line-height:1.4; }
+  .psir-long-score-row .psir-score-value small { overflow-wrap:anywhere;font-size:10px; }
+}
+@media(max-width:420px) {
+  .psir-long-score-row { grid-template-columns:minmax(0,1fr);gap:7px; }
+  .psir-long-score-row .psir-score-name,.psir-long-score-row .psir-score-value,.psir-long-score-row .psir-score-bar { grid-column:1; }
+  .psir-long-score-row .psir-score-name { grid-row:1; }
+  .psir-long-score-row .psir-score-value { grid-row:2;text-align:left; }
+  .psir-long-score-row .psir-score-bar { grid-row:3; }
+}
