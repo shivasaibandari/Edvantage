@@ -15,7 +15,7 @@ const modulePages = {
   'dashboard.html': 'Dashboard',
   'notes.html': 'Notes',
   'pyq.html': 'PYQ analyser',
-  'gs-pyq.html': 'GS main PYQs',
+  'gs-pyq.html': 'GS Mains PYQs',
   'psir-pyq.html': 'PSIR PYQs',
   'keywords.html': 'Keywords',
   'data.html': 'Data',
