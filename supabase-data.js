@@ -49,8 +49,8 @@
   async function loadWorkspace(options={}) {
     if (!workspaceId||!userId) throw new Error('Sign in to load the workspace.');
     const route=options.scope||location.pathname.split('/').pop()||'dashboard.html';
-    const all=route==='all',dashboard=all||route==='dashboard.html'||route==='index.html',notesPage=all||dashboard||route==='notes.html',pyqPage=all||dashboard||route==='pyq.html',keywordPage=all||dashboard||route==='keywords.html',settingsPage=all||route==='settings.html';
-    const needsQuestions=pyqPage||settingsPage,needsAnswers=all||route==='pyq.html',needsKeywords=keywordPage,needsPractice=pyqPage||dashboard,needsSubjects=pyqPage||keywordPage||notesPage,needsAllProfiles=all||notesPage||pyqPage;
+    const all=route==='all',dashboard=all||route==='dashboard.html'||route==='index.html',notesPage=all||dashboard||route==='notes.html',pyqPage=all||dashboard||['pyq.html','gs-pyq.html','psir-pyq.html'].includes(route),keywordPage=all||dashboard||route==='keywords.html',settingsPage=all||route==='settings.html';
+    const needsQuestions=pyqPage||settingsPage,needsAnswers=all||['pyq.html','gs-pyq.html','psir-pyq.html'].includes(route),needsKeywords=keywordPage,needsPractice=pyqPage||dashboard,needsSubjects=pyqPage||keywordPage||notesPage,needsAllProfiles=all||notesPage||pyqPage;
     const workspace=`workspace_id=eq.${q(workspaceId)}`,none=Promise.resolve([]),load=(enabled,table,params)=>enabled?getAll(table,params):none;
     const notionNotesPromise=notesPage?loadNotionNotes().catch(error=>{notionSyncIssue=error.message||'Notion could not be reached.';return []}):none;
     const studyDataPromise=route==='data.html'?loadStudyData():none;

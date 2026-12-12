@@ -8,10 +8,15 @@ const root = path.join(__dirname, '..');
 for (const file of ['index.html','styles.css','app.js','supabase-client.js','supabase-data.js']) {
   fs.copyFileSync(path.join(root, file), path.join(output, file));
 }
+if (fs.existsSync(path.join(root, 'public'))) {
+  fs.cpSync(path.join(root, 'public'), output, {recursive:true});
+}
 const modulePages = {
   'dashboard.html': 'Dashboard',
   'notes.html': 'Notes',
   'pyq.html': 'PYQ analyser',
+  'gs-pyq.html': 'GS main PYQs',
+  'psir-pyq.html': 'PSIR PYQs',
   'keywords.html': 'Keywords',
   'data.html': 'Data',
   'settings.html': 'Settings'

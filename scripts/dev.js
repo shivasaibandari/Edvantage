@@ -65,7 +65,7 @@ const server = http.createServer(async (req, res) => {
   if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
     filePath = path.join(filePath, 'index.html');
   }
-  if (!fs.existsSync(filePath) && ['dashboard.html','notes.html','pyq.html','keywords.html','data.html','settings.html'].includes(path.basename(filePath))) {
+  if (!fs.existsSync(filePath) && ['dashboard.html','notes.html','pyq.html','gs-pyq.html','psir-pyq.html','keywords.html','data.html','settings.html'].includes(path.basename(filePath))) {
     filePath = path.join(root, 'index.html');
   }
   if (!fs.existsSync(filePath)) {
