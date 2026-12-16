@@ -1515,3 +1515,37 @@ body.dark .civils-paper-badge { background:#5b421b;color:#ffdf94; }body.dark .ci
 body.dark .civils-taxonomy.subject { background:#263b52;color:#d3e7ff; }body.dark .civils-taxonomy.microtheme { background:#3b2a4d;color:#e9d8ff; }body.dark .civils-taxonomy.syllabus { background:#303b2a;color:#dce8d0; }
 @media(max-width:760px) { .civils-table-controls { grid-template-columns:repeat(2,minmax(0,1fr)); }.civils-search { grid-column:1/-1; }.civils-heat-grid { grid-template-columns:minmax(135px,1.4fr) repeat(var(--civils-years),minmax(34px,.4fr)) minmax(44px,.5fr); }.civils-heat-grid>* { min-height:32px;font-size:10px; } }
 @media(max-width:460px) { .civils-table-controls { grid-template-columns:minmax(0,1fr); }.civils-search { grid-column:1; }.civils-pagination { align-items:flex-start; }.civils-pagination>div { width:100%;justify-content:space-between; }.civils-heat-legend .ghost-btn { width:100%;margin-left:0; }.civils-question-actions { align-items:flex-start; }.civils-question-actions .answer-disclosure { margin-left:0; }.civils-question-card { padding:12px; } }
+
+/* Compact, accessible controls for the GS question explorer. */
+.gs-paper-picker { position:relative;z-index:3;width:100%;max-width:100%;margin:clamp(18px,3vw,30px) 0 clamp(20px,3vw,30px); }
+.gs-paper-picker::after { position:absolute;top:50%;right:clamp(18px,3vw,28px);width:10px;height:10px;border-right:2px solid var(--accent-dark);border-bottom:2px solid var(--accent-dark);content:"";transform:translateY(-70%) rotate(45deg);pointer-events:none; }
+.gs-paper-picker select { appearance:none;width:100%;min-height:clamp(64px,9vw,84px);padding:16px clamp(46px,7vw,64px) 16px clamp(18px,3vw,28px);border:1px solid var(--rule);border-radius:20px;background:var(--paper);box-shadow:var(--shadow);color:var(--ink);font:inherit;font-size:clamp(18px,2.6vw,24px);font-weight:700;line-height:1.2;cursor:pointer; }
+.gs-paper-picker select:focus-visible { outline:3px solid color-mix(in srgb,var(--accent) 46%,transparent);outline-offset:2px; }
+.civils-heat-panel .panel-heading p { display:none; }
+.civils-search>span { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0; }
+.civils-columns { z-index:4; }
+.civils-columns summary { min-height:48px;position:relative;padding-inline:36px;border-radius:14px;background:var(--paper);box-shadow:0 4px 14px #0000000a; }
+.civils-columns summary::after { position:absolute;right:15px;top:50%;width:8px;height:8px;border-right:1.7px solid currentColor;border-bottom:1.7px solid currentColor;content:"";transform:translateY(-70%) rotate(45deg);transition:transform .16s ease; }
+.civils-columns[open] summary::after { transform:translateY(-20%) rotate(225deg); }
+.civils-columns>div { width:min(270px,calc(100vw - 36px));min-width:0;max-height:min(55vh,360px);grid-template-columns:1fr 1fr;gap:5px 12px;padding:12px;border:1px solid color-mix(in srgb,var(--rule) 75%,var(--accent));border-radius:16px;background:var(--paper-raised);box-shadow:0 14px 36px #22160f2b; }
+.civils-columns label { min-height:36px;padding:5px 7px;border-radius:9px;white-space:nowrap; }
+.civils-columns label:hover { background:var(--paper-deep); }
+.civils-columns input { width:15px;height:15px;accent-color:#db741f; }
+.civils-taxonomy { flex:0 1 auto; }
+.civils-taxonomy.subject,.civils-taxonomy.microtheme { white-space:normal; }
+.civils-taxonomy.subject { background:#e4edf8;color:#29496f; }
+.civils-taxonomy.microtheme { background:#f4e8ce;color:#70520f; }
+.civils-taxonomy.syllabus { display:flex;align-items:flex-start;gap:8px;width:fit-content;max-width:100%;padding:5px 10px;border-radius:10px;background:#edf0e8;color:#4a5841; }
+.civils-taxonomy.syllabus small { flex:none;white-space:nowrap;overflow-wrap:normal;word-break:keep-all; }
+.civils-taxonomy.syllabus:not(small) { overflow-wrap:anywhere; }
+body.dark .civils-taxonomy.microtheme { background:#51401d;color:#ffdfa0; }
+body.dark .civils-taxonomy.syllabus { background:#31392d;color:#e0e9d7; }
+@media(max-width:540px) {
+  .gs-paper-picker { margin:18px 0 22px; }
+  .gs-paper-picker select { min-height:68px;border-radius:17px; }
+  .civils-table-controls { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .civils-search { grid-column:1/-1; }
+  .civils-columns>div { right:0;grid-template-columns:1fr; }
+  .civils-taxonomy.syllabus { align-items:flex-start;gap:7px; }
+  .civils-taxonomy.syllabus small { min-width:max-content; }
+}
