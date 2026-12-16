@@ -1342,6 +1342,32 @@ body.dark .ui-select-option:hover,body.dark .ui-select-option:focus-visible,body
 .answer-rich-content p { margin:0 0 9px; }.answer-rich-content ul,.answer-rich-content ol { margin:6px 0 10px;padding-left:22px; }.answer-rich-content ul { list-style:disc; }.answer-rich-content ol { list-style:decimal; }
 .answer-rich-content blockquote { margin:10px 0;padding:8px 12px;border-left:3px solid var(--accent);color:var(--muted); }
 body.dark .answer-reveal { background:#ffffff09;border-color:#ffffff20; }
+.search-result { display:block;width:100%;border:0;background:transparent;color:var(--body);text-align:left;font:inherit;cursor:pointer; }
+.search-result:focus-visible { outline:2px solid var(--accent);outline-offset:-2px; }
+.search-target-highlight { outline:2px solid var(--accent);outline-offset:3px;scroll-margin-block:24px; }
+.answer-editor { box-sizing:border-box;width:100%;min-width:0;max-width:100%;font-family:var(--font-sans);font-size:14px;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap; }
+.answer-editor>* { max-width:100%; }
+.answer-editor pre,.answer-editor table { max-width:100%;overflow:auto; }
+.question-card,.question-bottom,.question-actions,.practice-control,.answer-disclosure { min-width:0;max-width:100%; }
+.question-actions .question-meta { max-width:100%;white-space:normal;overflow-wrap:anywhere; }
+.answer-reveal { box-sizing:border-box;min-width:0;max-width:100%;overflow-wrap:anywhere; }
+.answer-reveal ul,.answer-reveal ol { max-width:100%;overflow-wrap:anywhere; }
+.practice { min-height:28px; }
+.practice input { flex:0 0 16px;margin:0; }
+@media(max-width:680px) {
+  .question-bottom { width:100%;gap:10px; }
+  .question-bottom>div { min-width:0;max-width:100%; }
+  .question-actions { width:100%;align-items:flex-start; }
+  .question-actions .answer-disclosure,.question-actions .answer-btn { max-width:100%; }
+  .answer-reveal { width:100%;padding:12px; }
+  .modal .editor.answer-editor { min-height:220px;max-height:42dvh;padding:14px;border:1px solid var(--rule);border-radius:0 0 8px 8px;font-size:14px; }
+}
+@media(max-width:380px) {
+  .question-card { padding:12px; }
+  .question-bottom { align-items:stretch; }
+  .practice-control { width:100%; }
+  .answer-reveal { padding:10px; }
+}
 body { overflow-x:clip; }
 .app-shell,.main-area,.content,#content { min-width:0;max-width:100%; }
 .psir-module-toolbar,.psir-explorer,.psir-annual-page,.psir-topic-results,.question-card { min-width:0; }
