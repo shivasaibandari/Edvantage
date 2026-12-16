@@ -1380,6 +1380,9 @@ body.dark .answer-reveal { background:#ffffff09;border-color:#ffffff20; }
 .question-bottom>.answer-disclosure { width:100%;max-width:none; }
 .question-bottom>.answer-disclosure>.answer-btn { max-width:100%; }
 .question-bottom .answer-reveal { box-sizing:border-box;width:100%;max-width:none;margin-inline:0; }
+.answer-editor-inline { min-height:220px;max-height:min(55vh,560px);overflow:auto;cursor:text;user-select:text;white-space:normal; }
+.answer-edit-actions { display:flex;justify-content:flex-end;gap:8px;margin-top:10px; }
+.answer-btn:disabled { opacity:.55;cursor:default; }
 body { overflow-x:clip; }
 .app-shell,.main-area,.content,#content { min-width:0;max-width:100%; }
 .psir-module-toolbar,.psir-explorer,.psir-annual-page,.psir-topic-results,.question-card { min-width:0; }
