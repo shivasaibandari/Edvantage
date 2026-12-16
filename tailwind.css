@@ -1346,9 +1346,14 @@ body.dark .answer-reveal { background:#ffffff09;border-color:#ffffff20; }
 .search-result:focus-visible { outline:2px solid var(--accent);outline-offset:-2px; }
 .search-target-highlight { outline:2px solid var(--accent);outline-offset:3px;scroll-margin-block:24px; }
 .answer-editor { box-sizing:border-box;width:100%;min-width:0;max-width:100%;font-family:var(--font-sans);font-size:14px;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap; }
-.answer-editor>* { max-width:100%; }
-.answer-editor pre,.answer-editor table { max-width:100%;overflow:auto; }
+.answer-editor,.answer-editor *,.answer-rich-content,.answer-rich-content * { font-family:var(--font-sans)!important; }
+.answer-editor>* { box-sizing:border-box;max-width:100%; }
+.answer-editor pre,.answer-editor table { display:block;box-sizing:border-box;width:max-content;max-width:100%;overflow:auto; }
+.answer-editor img,.answer-rich-content img { max-width:100%;height:auto; }
+.answer-rich-content table { display:block;width:max-content;max-width:100%;overflow-x:auto; }
+.answer-editor :is(p,div,li,blockquote,h1,h2,h3,h4) { overflow-wrap:anywhere; }
 .question-card,.question-bottom,.question-actions,.practice-control,.answer-disclosure { min-width:0;max-width:100%; }
+.question-actions { flex:0 1 min(62%,760px); }
 .question-actions .question-meta { max-width:100%;white-space:normal;overflow-wrap:anywhere; }
 .answer-reveal { box-sizing:border-box;min-width:0;max-width:100%;overflow-wrap:anywhere; }
 .answer-reveal ul,.answer-reveal ol { max-width:100%;overflow-wrap:anywhere; }
@@ -1357,7 +1362,7 @@ body.dark .answer-reveal { background:#ffffff09;border-color:#ffffff20; }
 @media(max-width:680px) {
   .question-bottom { width:100%;gap:10px; }
   .question-bottom>div { min-width:0;max-width:100%; }
-  .question-actions { width:100%;align-items:flex-start; }
+  .question-actions { flex:1 1 100%;width:100%;max-width:100%;align-items:flex-start; }
   .question-actions .answer-disclosure,.question-actions .answer-btn { max-width:100%; }
   .answer-reveal { width:100%;padding:12px; }
   .modal .editor.answer-editor { min-height:220px;max-height:42dvh;padding:14px;border:1px solid var(--rule);border-radius:0 0 8px 8px;font-size:14px; }
