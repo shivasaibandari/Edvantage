@@ -98,13 +98,13 @@
   .civils-heat-grid { grid-template-columns:minmax(190px,1.5fr) repeat(var(--civils-years),minmax(46px,.4fr)) minmax(56px,.5fr);gap:2px; }
   .civils-heat-grid>* { min-height:40px;border-radius:0; }
   .civils-heat-grid>b { background:var(--paper); }
-  .civils-heat-cell { border:0!important;color:#10263d;background:color-mix(in srgb,#164b83 var(--heat),#f3f6f9)!important;font-weight:600; }
+  .civils-heat-cell { border:0!important;color:#49301e;background:color-mix(in srgb,#ed8b36 var(--heat),#f7f1e8)!important;font-weight:600; }
   .civils-heat-cell.is-zero { color:#a5a79f;background:var(--paper)!important;font-weight:450; }
-  .civils-heat-cell:hover,.civils-heat-cell.is-active { outline:2px solid #2f79cf;outline-offset:-2px;z-index:1; }
+  .civils-heat-cell:hover,.civils-heat-cell.is-active { outline:2px solid #db741f;outline-offset:-2px;z-index:1; }
   .civils-heat-subject { border-radius:0!important; }
   .civils-heat-total { font-weight:750; }
-  .civils-heat-legend i { background:#2f79cf!important;border-radius:2px!important; }
-  body.dark .civils-heat-cell { color:#f4f8ff;background:color-mix(in srgb,#327dca var(--heat),#292d32)!important; }
+  .civils-heat-legend i { background:#ed8b36!important;border-radius:2px!important; }
+  body.dark .civils-heat-cell { color:#fff8ed;background:color-mix(in srgb,#ed8b36 var(--heat),#29231e)!important; }
   body.dark .civils-heat-cell.is-zero { color:#979ca2;background:var(--paper)!important; }
   .civils-microtheme-chart .panel-heading { align-items:end; }
   .civils-microtheme-chart .panel-heading p { color:var(--muted);margin:5px 0 0;font-size:13px; }
@@ -121,6 +121,10 @@
     .civils-microtheme-row { grid-template-columns:minmax(105px,38%) minmax(54px,1fr) 26px;gap:8px;padding:7px 2px; }
     .civils-microtheme-name,.civils-microtheme-row>b { font-size:12px; }
   }
+  .civils-columns { width:100%;align-self:stretch; }
+  .civils-columns summary { width:100%; }
+  .civils-columns>div { position:absolute;z-index:2000;color:var(--ink);background-color:var(--paper-raised,#fffaf5)!important;box-shadow:0 18px 44px rgb(20 16 12 / 24%); }
+  body.dark .civils-columns>div { background-color:var(--paper-raised,#302923)!important; }
 }
 
 @layer base {

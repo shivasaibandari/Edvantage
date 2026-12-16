@@ -14,6 +14,8 @@
   const iso = value => value ? new Date(value).toISOString() : new Date().toISOString();
   const plain = html => { const d=document.createElement('div'); d.innerHTML=html||''; return d.textContent||''; };
   const norm = value => String(value||'').trim().replace(/\s+/g,' ').toLowerCase();
+  const safeSubjectName = value => { const name=String(value||'').trim(); return name.length>=1&&name.length<=120?name:''; };
+  const safeThemeName = value => { const name=String(value||'').trim(); return name.length>=1&&name.length<=180?name:''; };
 
   async function getAll(table, params) {
     const out=[]; let start=0, step=1000;
@@ -111,6 +113,8 @@
     const r=await saveSubject(name); if(!r?.id) throw new Error(`Could not create subject: ${name}`); return r.id;
   }
   async function themeId(name, subject) {
+    name=safeThemeName(name);
+    if(!name)return null;
     if(!subject) throw new Error(`A subject is required to classify theme: ${name}`);
     const key=`${subject}::${norm(name)}`;
     if(themesByName.has(key)) return themesByName.get(key);
@@ -267,24 +271,25 @@
   }
   async function saveQuestion(question) {
     if(!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(question.id)) question.id=crypto.randomUUID();
-    const sid=question.subject?await subjectId(question.subject):null;
-    const tid=question.theme?await themeId(question.theme,sid):null;
+    const subject=safeSubjectName(question.subject),theme=safeThemeName(question.theme);
+    const sid=subject?await subjectId(subject):null;
+    const tid=theme&&sid?await themeId(theme,sid):null;
     await post('pyq_questions',[{id:question.id,workspace_id:workspaceId,year:Number(question.year),paper_id:papersByCode.get(question.paper),question_number:String(question.number||''),question_text:question.text,subject_id:sid,theme_id:tid,source_document:question.sourceDocument||null,source_page:question.sourcePage?Number(question.sourcePage):null,syllabus_area:question.area||null,question_kind:['question','case_study','essay'].includes(question.kind)?question.kind:'question',source_metadata:question.metadata&&typeof question.metadata==='object'?question.metadata:{},marks:question.marks?Number(question.marks):null,word_limit:question.wordLimit?Number(String(question.wordLimit).replace(/\D/g,''))||null:null,created_by:question.createdBy||userId,updated_by:userId}],'id');
   }
   async function saveQuestions(items) {
-    const subjects=[...new Set(items.map(x=>x.subject).filter(Boolean))];
+    const subjects=[...new Set(items.map(x=>safeSubjectName(x.subject)).filter(Boolean))];
     await Promise.all(subjects.map(subjectId));
     const subjectIds=new Map(subjects.map(name=>[name,subjectsByName.get(name)]));
     const pairs=new Map();
-    for(const item of items) if(item.theme&&subjectIds.get(item.subject)) pairs.set(`${subjectIds.get(item.subject)}::${norm(item.theme)}`,{workspace_id:workspaceId,subject_id:subjectIds.get(item.subject),name:item.theme});
+    for(const item of items){const subject=safeSubjectName(item.subject),theme=safeThemeName(item.theme);if(theme&&subjectIds.get(subject))pairs.set(`${subjectIds.get(subject)}::${norm(theme)}`,{workspace_id:workspaceId,subject_id:subjectIds.get(subject),name:theme})}
     const missing=[...pairs].filter(([key])=>!themesByName.has(key)).map(([,row])=>row);
     for(let i=0;i<missing.length;i+=250){
       const rows=await post('themes',missing.slice(i,i+250),'subject_id,normalized_name');
       for(const row of rows||[]) themesByName.set(`${row.subject_id}::${norm(row.name)}`,row.id);
     }
     const payload=items.map(item=>{
-      const sid=item.subject?subjectIds.get(item.subject):null;
-      const tid=item.theme&&sid?themesByName.get(`${sid}::${norm(item.theme)}`):null;
+      const subject=safeSubjectName(item.subject),theme=safeThemeName(item.theme),sid=subject?subjectIds.get(subject):null;
+      const tid=theme&&sid?themesByName.get(`${sid}::${norm(theme)}`):null;
       return {id:item.id,workspace_id:workspaceId,year:Number(item.year),paper_id:papersByCode.get(item.paper),question_number:String(item.number||''),question_text:item.text,subject_id:sid||null,theme_id:tid||null,source_document:item.sourceDocument||null,source_page:item.sourcePage?Number(item.sourcePage):null,syllabus_area:item.area||null,question_kind:['question','case_study','essay'].includes(item.kind)?item.kind:'question',source_metadata:item.metadata&&typeof item.metadata==='object'?item.metadata:{},marks:item.marks?Number(item.marks):null,word_limit:item.wordLimit?Number(String(item.wordLimit).replace(/\D/g,''))||null:null,created_by:item.createdBy||userId,updated_by:userId};
     });
     for(let i=0;i<payload.length;i+=200) await post('pyq_questions',payload.slice(i,i+200),'id');
