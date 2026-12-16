@@ -1373,6 +1373,13 @@ body.dark .answer-reveal { background:#ffffff09;border-color:#ffffff20; }
   .practice-control { width:100%; }
   .answer-reveal { padding:10px; }
 }
+.question-bottom { display:flex;flex-direction:column;align-items:stretch;gap:12px;width:100%; }
+.question-stats { display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;max-width:100%; }
+.question-stats .question-meta { margin:0;white-space:normal;overflow-wrap:anywhere; }
+.question-stats .practice-control { width:auto;max-width:100%; }
+.question-bottom>.answer-disclosure { width:100%;max-width:none; }
+.question-bottom>.answer-disclosure>.answer-btn { max-width:100%; }
+.question-bottom .answer-reveal { box-sizing:border-box;width:100%;max-width:none;margin-inline:0; }
 body { overflow-x:clip; }
 .app-shell,.main-area,.content,#content { min-width:0;max-width:100%; }
 .psir-module-toolbar,.psir-explorer,.psir-annual-page,.psir-topic-results,.question-card { min-width:0; }
