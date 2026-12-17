@@ -15,7 +15,7 @@
   const plain = html => { const d=document.createElement('div'); d.innerHTML=html||''; return d.textContent||''; };
   const norm = value => String(value||'').trim().replace(/\s+/g,' ').toLowerCase();
   const safeSubjectName = value => { const name=String(value||'').trim(); return name.length>=1&&name.length<=120?name:''; };
-  const safeThemeName = value => { const name=String(value||'').trim(); return name.length>=1&&name.length<=180?name:''; };
+  const safeThemeName = value => { const name=String(value||'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim(); return name.length>=1&&name.length<=180?name:''; };
 
   async function getAll(table, params) {
     const out=[]; let start=0, step=1000;
@@ -277,6 +277,8 @@
     await post('pyq_questions',[{id:question.id,workspace_id:workspaceId,year:Number(question.year),paper_id:papersByCode.get(question.paper),question_number:String(question.number||''),question_text:question.text,subject_id:sid,theme_id:tid,source_document:question.sourceDocument||null,source_page:question.sourcePage?Number(question.sourcePage):null,syllabus_area:question.area||null,question_kind:['question','case_study','essay'].includes(question.kind)?question.kind:'question',source_metadata:question.metadata&&typeof question.metadata==='object'?question.metadata:{},marks:question.marks?Number(question.marks):null,word_limit:question.wordLimit?Number(String(question.wordLimit).replace(/\D/g,''))||null:null,created_by:question.createdBy||userId,updated_by:userId}],'id');
   }
   async function saveQuestions(items) {
+    items=(items||[]).filter(item=>String(item?.text??'').trim().length>0&&Number.isFinite(Number(item.year))&&papersByCode.has(item.paper));
+    if(!items.length)return;
     const subjects=[...new Set(items.map(x=>safeSubjectName(x.subject)).filter(Boolean))];
     await Promise.all(subjects.map(subjectId));
     const subjectIds=new Map(subjects.map(name=>[name,subjectsByName.get(name)]));
