@@ -48,7 +48,7 @@ let db=emptyState();
 function restorePyqRoute(){const file=location.pathname.split('/').pop(),params=new URLSearchParams(location.search);if(GS_ROUTE_FILES[file]||file==='gs-topic.html'||/^gs[1-4]-/.test(file)){pyqPaper=GS_ROUTE_FILES[file]||file.slice(0,3).toUpperCase();pyqSubtab=pyqPaper==='GS4'?'microthemes':'heatmap';if(file==='gs4-case-studies.html')pyqSubtab='case-studies';if(file.endsWith('-questions.html'))pyqSubtab='questions';if(file==='gs-topic.html'){pyqPaper=params.get('paper')||'GS1';civilsFilters={paper:pyqPaper,subject:params.get('subject')||'',theme:params.get('theme')||'',year:params.get('year')||'',syllabus:'',marks:''}}}else if(file.startsWith('psir-')){if(/^PSIR-P[12][AB]$/.test(params.get('paper')||''))pyqPaper=params.get('paper');const suffix=file.slice(5).replace(/\.html$/,'');const paperMatch=suffix.match(/^(p[12][ab])(?:-|$)/i);if(paperMatch)pyqPaper=`PSIR-${paperMatch[1].toUpperCase()}`;const routeSubtab=Object.entries(PSIR_SUBTAB_FILES).find(([,name])=>name===file)?.[0];if(routeSubtab)pyqSubtab=routeSubtab;else if(file==='psir-topic.html'){pyqSubtab='topics';psirSelectedArea=params.get('area')||'';pyqPaper=params.get('paper')||'PSIR-P1A'}else if(file.endsWith('-questions.html'))pyqSubtab='questions';else pyqSubtab='analysis'}}
 function pyqRoutePath(){if(page==='gsPyq'){if(civilsFilters.theme||civilsFilters.subject)return`/gs-topic.html?paper=${encodeURIComponent(pyqPaper)}&subject=${encodeURIComponent(civilsFilters.subject)}&theme=${encodeURIComponent(civilsFilters.theme)}&year=${encodeURIComponent(civilsFilters.year)}`;if(pyqSubtab==='case-studies')return'/gs4-case-studies.html';if(pyqSubtab==='questions')return`/${pyqPaper.toLowerCase()}-questions.html`;return`/${pyqPaper.toLowerCase()}-pyq.html`}if(page==='psirPyq'){if(pyqSubtab==='topics'&&psirSelectedArea)return`/psir-topic.html?paper=${encodeURIComponent(pyqPaper)}&area=${encodeURIComponent(psirSelectedArea)}`;const file=PSIR_SUBTAB_FILES[pyqSubtab]||'psir-topic-explorer.html';return`/${file}?paper=${encodeURIComponent(pyqPaper)}`}return location.pathname}
 function syncPyqRoute(replace=false){const target=pyqRoutePath();if(target&&target!==`${location.pathname}${location.search}`)history[replace?'replaceState':'pushState']({},'',target)}
-let civilsBank=null,civilsBankPromise=null,civilsBankError='',civilsSyncPromise=null,civilsSyncComplete=false,civilsSyncError='',civilsFilters={paper:'',subject:'',theme:'',year:'',syllabus:'',marks:''},civilsSearch='',civilsSearchTimer=null,civilsGroup='none',civilsSubjectQuery='',gsPyqDefaulted=false;
+let civilsBank=null,civilsBankPromise=null,civilsBankError='',civilsFilters={paper:'',subject:'',theme:'',year:'',syllabus:'',marks:''},civilsSearch='',civilsSearchTimer=null,civilsGroup='none',civilsSubjectQuery='',gsPyqDefaulted=false;
 let cloudReady=false;
 let page=pageFromLocation(),authConfirmation=null,authView='access',noteView='all',noteSort='modified',noteDateFilter={month:''},activeNoteDraft=null,noteDraftDirty=false,activeEditorRange=null,selectionMenuMode='',noteEditorHistory=[],noteEditorHistoryIndex=0,noteEditorHistoryTimer=0,pendingNoteNavigation=null,noteBodySearchTimer=0,noteBodySearchGeneration=0,noteBodyLoads=new Map(),pyqFilters={paper:'',subject:'',theme:'',year:'',status:'',area:''},pyqTab='papers',pyqPaper='',pyqSubtab='overview',pyqTrendPaper='',pyqExpandedTheme='',psirSelectedArea='',psirSelectedTheme='',psirSelectedYear='',psirAnnualYear='2026',answerRevealed=new Set(),answerEditing=new Set(),pendingGlobalQuestionId='',pendingGlobalKeywordId='',activeNoteGroup='',dataLoaded=false,dataLoading=false,dataLoadError='',dataFilterPaper='',dataSearchOpen=false,dataSearchQuery='',dataExpanded=new Set(),keywordOpenSubjects=new Set(),keywordFilterPaper='',keywordSearchOpen=false,saveTimer;
 restorePyqRoute();
@@ -142,14 +142,13 @@ function stripHindiQuestionText(value){
 function gsTaxonomyValue(value){return !value||String(value).trim().toLowerCase()==='not set'?'':String(value).trim()}
 function normalizeGsSubject(subject,aliases={}){const value=gsTaxonomyValue(subject),key=Object.keys(aliases).find(name=>name.toLocaleLowerCase()===value.toLocaleLowerCase());return key?aliases[key]:value}
 function normalizeGsArea(area){return gsTaxonomyValue(area).replace(/^GS[1-4][-.–]\d+\.?\s*/i,'').trim()}
-function normalizeMicrotheme(value){return gsTaxonomyValue(value).replace(/([A-Za-z])x(?=[A-Z])/g,'$1 X ').replace(/([a-z])X(?=[A-Z])/g,'$1 X ').replace(/\s+/g,' ').trim()}
+function normalizeMicrotheme(value){return gsTaxonomyValue(value).replace(/&amp;/gi,'&').replace(/^[^›]+›\s*/,'').replace(/([A-Za-z])[xX]([A-Z])/g,'$1 X $2').replace(/\s+/g,' ').trim()}
 function gsPaperForSubject(subject,rows=civilsBank?.rows||[]){const counts=new Map;for(const row of rows)if(row.subject===subject&&/^GS[1-4]$/.test(row.paper))counts.set(row.paper,(counts.get(row.paper)||0)+1);return [...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0]?.[0]||'GS1'}
 function applyGsTaxonomy(row,taxonomy={},syllabusIndex=new Map()){
   const override=taxonomy.questionOverrides?.[String(row.id)]||taxonomy.questionOverrides?.[String(row.edvantageId)]||{};
   let subject=normalizeGsSubject(override.subject||row.subject||row.metadata?.subject,taxonomy.subjectAliases||{});
   let theme=normalizeMicrotheme(override.microtheme||override.theme||row.microtheme||row.theme||row.metadata?.microtheme||row.metadata?.theme);
   let area=gsTaxonomyValue(override.syllabus||override.area||row.syllabus||row.area||row.metadata?.syllabus||row.metadata?.unitName);
-  if(!theme&&area)theme=normalizeGsArea(area);
   if(!area&&subject&&theme)area=syllabusIndex.get(`${subject.toLocaleLowerCase()}|${theme.toLocaleLowerCase()}`)||'';
   return {subject,theme,area};
 }
@@ -159,63 +158,70 @@ function buildGsSyllabusIndex(rows,taxonomy={}){
   for(const [key,counts] of index)index.set(key,[...counts].sort((a,b)=>b[1]-a[1])[0][0]);
   return index;
 }
+function mergeQuestionState(aliasIds,canonicalId){
+  const aliases=new Set(aliasIds.filter(id=>id&&id!==canonicalId));
+  for(const [key,value] of Object.entries(db.practice||{})){
+    const split=key.lastIndexOf(':'),questionId=key.slice(split+1);
+    if(split>0&&aliases.has(questionId)){const target=`${key.slice(0,split+1)}${canonicalId}`,previous=db.practice[target];if(!previous||String(value)>String(previous))db.practice[target]=value}
+  }
+  const answers=[db.answers?.[canonicalId],...([...aliases].map(id=>db.answers?.[id]))].filter(Boolean).sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0));
+  if(answers[0])db.answers[canonicalId]=answers[0];
+}
 function loadCivilsBank(){
   if(civilsBank)return Promise.resolve(civilsBank);
   if(civilsBankPromise)return civilsBankPromise;
   civilsBankError='';
-  civilsBankPromise=fetch('/data/gs-mains-question-bank.json').then(r=>{if(!r.ok)throw Error(`Question bank could not load (${r.status}).`);return r.json()}).then(data=>{
-    const taxonomy=data.taxonomy||{},knownSyllabi=buildGsSyllabusIndex(data.questions,taxonomy);
-    const rows=data.questions.map(row=>{
-      const paper=row.paper||'GS1',taxonomyValues=applyGsTaxonomy(row,taxonomy,knownSyllabi),candidate={id:row.edvantageId,year:Number(row.year),paper,number:`QB-${row.edvantageId.slice(0,8)}`,text:row.title,subject:taxonomyValues.subject,theme:taxonomyValues.theme,area:taxonomyValues.area,marks:gsTaxonomyValue(row.marks),kind:'question',wordLimit:'',metadata:{}};
-      const matched=questionIdentityMatch(candidate,db.questions);if(matched)candidate.id=matched.id;
-      return {...candidate,text:stripHindiQuestionText(candidate.text)};
-    }).filter(row=>row.text.trim());
-    civilsBank={...data,rows};if(cloudReady)syncCivilsBankToWorkspace(civilsBank);return civilsBank;
-  }).catch(error=>{civilsBankError=error.message||'Question bank could not load.';throw error}).finally(()=>{civilsBankPromise=null});
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+  civilsBankPromise=fetch('/data/gs-mains-question-bank.json',{signal:controller.signal,cache:'force-cache'}).then(r=>{if(!r.ok)throw Error(`Question bank could not load (${r.status}).`);return r.json()}).then(data=>{
+    if(!Array.isArray(data.questions)||!data.heatmap?.subjects)throw Error('The GS question bank data is incomplete.');
+    const taxonomy=data.taxonomy||{},knownSyllabi=buildGsSyllabusIndex(data.questions,taxonomy),rows=[],usedIds=new Set,seen=new Set;
+    for(const source of data.questions){
+      const paper=source.paper||source.gs_paper||'GS1',taxonomyValues=applyGsTaxonomy(source,taxonomy,knownSyllabi),candidate={id:source.edvantageId,year:Number(source.year),paper,number:`QB-${source.edvantageId.slice(0,8)}`,text:source.title,subject:taxonomyValues.subject,theme:taxonomyValues.theme,area:taxonomyValues.area,marks:gsTaxonomyValue(source.marks),kind:'question',wordLimit:'',metadata:{}};
+      candidate.text=stripHindiQuestionText(candidate.text);if(!candidate.text.trim())continue;
+      const identity=`${candidate.year}::${candidate.paper}::${normalizeQuestionIdentity(candidate.text)}`;if(seen.has(identity))continue;seen.add(identity);
+      const matched=questionIdentityMatch(candidate,db.questions),aliases=questionIdentityMatches(candidate,db.questions);if(matched&&!usedIds.has(matched.id))candidate.id=matched.id;if(usedIds.has(candidate.id))candidate.id=source.edvantageId;usedIds.add(candidate.id);mergeQuestionState(aliases.map(row=>row.id),candidate.id);rows.push(candidate);
+    }
+    // Civilsdaily's subject heatmap deliberately cross-lists three 2026 questions
+    // that the flat table assigns elsewhere. Share the source row and ID so its
+    // answer/practice state remains the same wherever it appears.
+    const crossListings=[
+      {subject:'Geography',year:2026,sourceSubject:'Science and Technology',theme:'Space ProgramsXIND',titleMatch:'satellite-based technologies'},
+      {subject:'Geography',year:2026,sourceSubject:'Economics',theme:'Land Use,Planning'},
+      {subject:'Indian Society',year:2026,sourceSubject:'Social Justice',theme:'Disabled'}
+    ];
+    for(const rule of crossListings){
+      const source=rows.find(row=>row.year===rule.year&&row.subject===rule.sourceSubject&&normalizeMicrotheme(row.theme).toLocaleLowerCase()===normalizeMicrotheme(rule.theme).toLocaleLowerCase()&&(!rule.titleMatch||row.text.toLocaleLowerCase().includes(rule.titleMatch)));
+      if(source&&!rows.some(row=>row.subject===rule.subject&&row.id===source.id))rows.push({...source,subject:rule.subject});
+    }
+    civilsBank={...data,rows};return civilsBank;
+  }).catch(error=>{civilsBankError=error.name==='AbortError'?'The question bank request timed out. Check your connection and retry.':error.message||'Question bank could not load.';throw error}).finally(()=>{clearTimeout(timeout);civilsBankPromise=null});
   return civilsBankPromise;
 }
-function syncCivilsBankToWorkspace(bank=civilsBank){
-  if(!cloudReady||!bank||civilsSyncComplete)return Promise.resolve();
-  if(civilsSyncError)return Promise.resolve();
-  if(civilsSyncPromise)return civilsSyncPromise;
-  if(!['admin','editor'].includes(String(user().role||'').toLowerCase())){civilsSyncError='An editor or admin is required to add the complete question bank to shared storage.';return Promise.resolve()}
-  const known=new Map(db.questions.map(q=>[q.id,q])),missing=[],updates=[],bankIds=new Set(bank.rows.map(q=>q.id)),syllabusIndex=buildGsSyllabusIndex(bank.rows,bank.taxonomy||{});
-  const syncRows=[...bank.rows,...db.questions.filter(q=>/^GS[1-4]$/.test(q.paper||'')&&!bankIds.has(q.id)).map(q=>{const t=applyGsTaxonomy(q,bank.taxonomy||{},syllabusIndex);return {...q,subject:t.subject||q.subject||'',theme:t.theme||q.theme||'',area:t.area||q.area||'',text:stripHindiQuestionText(q.text)}})].filter(q=>String(q.text||'').trim());
-  for(const q of syncRows){const prior=known.get(q.id);if(!prior){known.set(q.id,q);missing.push({...q,createdBy:user().id});continue}if(['year','paper','text','subject','theme','area','marks'].some(key=>String(prior[key]??'')!==String(q[key]??'')))updates.push({...prior,year:q.year,paper:q.paper,text:q.text,subject:q.subject,theme:q.theme,area:q.area,marks:q.marks,metadata:{...(prior.metadata||{}),...(q.metadata||{})}})}
-  if(!missing.length&&!updates.length){civilsSyncComplete=true;return Promise.resolve()}
-  civilsSyncError='';
-  civilsSyncPromise=window.EdvantageData.saveQuestions([...missing,...updates]).then(()=>{
-    const current=new Map(db.questions.map(q=>[q.id,q]));for(const q of updates)Object.assign(current.get(q.id),q);const ids=new Set(db.questions.map(q=>q.id));db.questions.push(...missing.filter(q=>!ids.has(q.id)));canonicalQuestionRowsRef=db.questions;civilsSyncComplete=true;
-    if(page==='gsPyq')renderPyq();
-  }).catch(error=>{civilsSyncError=error.message||'The complete GS question set could not be synced.';toast(`Question bank sync failed: ${civilsSyncError}`)}).finally(()=>{civilsSyncPromise=null});
-  return civilsSyncPromise;
-}
+
 function renderCivilsExplorer(paper){
   if(!civilsBank){
-    if(!civilsBankPromise)loadCivilsBank().then(()=>{if(page==='gsPyq'&&pyqSubtab==='heatmap')renderPyq()}).catch(()=>{if(page==='gsPyq'&&pyqSubtab==='heatmap')renderPyq()});
-    return `<section class="panel civils-loading"><span class="eyebrow">GS MAINS QUESTION BANK</span><p>${esc(civilsBankError||'Loading the GS question bank…')}</p><button class="secondary-btn" type="button" data-civils-retry>Retry</button></section>`;
+    if(!civilsBankPromise)loadCivilsBank().then(()=>{if(page==='gsPyq')renderPyq()}).catch(()=>{if(page==='gsPyq')renderPyq()});
+    return `<section class="panel civils-loading" role="status"><span class="eyebrow">GS MAINS QUESTION BANK</span>${civilsBankError?`<p>${esc(civilsBankError)}</p><button class="secondary-btn" type="button" data-civils-retry>Retry</button>`:`<p>Loading questions…</p><span class="civils-inline-loader" aria-hidden="true"></span>`}</section>`;
   }
-  syncCivilsBankToWorkspace();
-  const bankIds=new Set(civilsBank.rows.map(q=>q.id));
-  const extraSyllabi=buildGsSyllabusIndex(civilsBank.rows,civilsBank.taxonomy||{});
-  const extraRows=db.questions.filter(q=>q.paper===paper&&!bankIds.has(q.id)).map(q=>{const t=applyGsTaxonomy(q,civilsBank.taxonomy||{},extraSyllabi);return {...q,subject:t.subject||q.subject||'',theme:t.theme||q.theme||'',area:t.area||q.area||'',text:stripHindiQuestionText(q.text)}});
-  const paperRows=[...civilsBank.rows.filter(q=>q.paper===paper),...extraRows];
+  const paperRows=civilsBank.rows.filter(q=>q.paper===paper);
   const cleanMark=value=>{const n=Number.parseFloat(String(value||'').replace(/[^0-9.]/g,''));return Number.isFinite(n)?n:null};
   const values=key=>[...new Set(paperRows.map(q=>key==='year'?String(q.year):key==='marks'?(cleanMark(q.marks)==null?'':String(cleanMark(q.marks))):key==='subject'?String(q.subject||''):key==='syllabus'?String(q.area||''):String(q.theme||'')).filter(Boolean))].filter(v=>key!=='marks'||cleanMark(v)!==5).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'}));
   const search=civilsSearch.trim().toLowerCase();
   const filtered=paperRows.filter(q=>(!civilsFilters.subject||String(q.subject||'').trim()===civilsFilters.subject)&&(!civilsFilters.theme||(civilsFilters.theme==='__unclassified__'?!String(q.theme||'').trim():normalizeMicrotheme(q.theme)===civilsFilters.theme))&&(!civilsFilters.year||String(q.year)===civilsFilters.year)&&(!civilsFilters.syllabus||String(q.area||'').trim()===civilsFilters.syllabus)&&(!civilsFilters.marks||cleanMark(q.marks)===cleanMark(civilsFilters.marks))&&(!search||`${q.text} ${q.subject} ${q.theme} ${q.area} ${q.paper} ${q.marks}`.toLowerCase().includes(search)));
   const allBankRows=civilsBank.rows,bankPaperRows=allBankRows.filter(q=>q.paper===paper);
-  const subjectNames=[...new Set(allBankRows.map(q=>q.subject).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  const sourceHeatRows=civilsBank.heatmap.subjects||[];
+  const subjectNames=(sourceHeatRows.map(item=>item.name).filter(name=>name!=='Ethics')).sort((a,b)=>a.localeCompare(b));
   const heatSubjects=subjectNames.filter(name=>name!=='Ethics'&&(!civilsSubjectQuery||name.toLowerCase().includes(civilsSubjectQuery.toLowerCase())));
   const years=civilsBank.years;
   const subjectRows=subject=>allBankRows.filter(q=>q.subject===subject);
-  const heatRows=heatSubjects.map(subject=>{const rows=subjectRows(subject);return {subject,years:years.map(year=>({year,count:rows.filter(q=>String(q.year)===String(year)).length})),total:rows.length}});
+  const heatRows=heatSubjects.map(subject=>{const source=sourceHeatRows.find(item=>item.name===subject),rows=subjectRows(subject);return {subject,years:years.map(year=>({year,count:Number(source?.years?.[year]??rows.filter(q=>String(q.year)===String(year)).length)})),total:Number(source?.total??rows.length)}});
   const heatMax=Math.max(1,...heatRows.flatMap(r=>r.years.map(y=>y.count)));
   const heatmap=`<section class="panel civils-heat-panel"><div class="panel-heading"><div><span class="eyebrow">GS MAINS · 2013–2026</span><h2>Choose a subject</h2></div><span class="result-count">${allBankRows.length.toLocaleString()} questions</span></div><label class="civils-subject-search"><span>Find a subject</span><input class="input" id="civils-subject-search" value="${esc(civilsSubjectQuery)}" placeholder="Start typing a subject…" autocomplete="off"></label><div class="civils-heat-scroll" role="region" aria-label="Question heatmap" tabindex="0"><div class="civils-heat-grid" style="--civils-years:${years.length}"><b class="civils-heat-sticky">Subject</b>${years.map(y=>`<b title="${y}">’${String(y).slice(-2)}</b>`).join('')}<b>Total</b>${heatRows.map(row=>`<button type="button" class="civils-heat-subject ${civilsFilters.subject===row.subject?'is-active':''}" data-civils-subject="${esc(row.subject)}">${esc(row.subject)}</button>${row.years.map(({year,count})=>`<button type="button" class="civils-heat-cell ${count?'':'is-zero'} ${civilsFilters.year===String(year)&&civilsFilters.subject===row.subject?'is-active':''}" style="--heat:${count?Math.max(12,Math.round(count/heatMax*100)):0}%" data-civils-subject="${esc(row.subject)}" data-civils-year="${year}" aria-label="${esc(row.subject)}: ${count} questions in ${year}" title="${count} questions in ${year}">${count}</button>`).join('')}<b class="civils-heat-total">${row.total}</b>`).join('')||`<div class="civils-heat-empty">No subjects match “${esc(civilsSubjectQuery)}”.</div>`}</div></div><div class="civils-heat-legend"><span><i></i>Fewer questions</span><span><i></i>More questions</span><button type="button" class="ghost-btn" data-civils-clear>Clear selection</button></div></section>`;
   const selectedSubject=paper==='GS4'?'Ethics':civilsFilters.subject;
   const selectedSubjectRows=selectedSubject?subjectRows(selectedSubject):[];
-  const themeMap=new Map;let unclassifiedThemes=0;for(const q of selectedSubjectRows){const theme=normalizeMicrotheme(q.theme);if(!theme){unclassifiedThemes++;continue}themeMap.set(theme,(themeMap.get(theme)||0)+1)}
-  const themeCounts=[...themeMap].map(([name,count])=>[name,count,name]);if(unclassifiedThemes)themeCounts.push(['Unclassified microtheme',unclassifiedThemes,'__unclassified__']);
+  const referenceThemes=sourceHeatRows.find(item=>item.name===selectedSubject)?.micro||[];
+  const themeCounts=referenceThemes.map(item=>[normalizeMicrotheme(item.name),Number(item.total),normalizeMicrotheme(item.name)]);
+  const classifiedTotal=themeCounts.reduce((sum,[,count])=>sum+count,0),unclassifiedThemes=Math.max(0,Number(sourceHeatRows.find(item=>item.name===selectedSubject)?.total||selectedSubjectRows.length)-classifiedTotal);if(unclassifiedThemes)themeCounts.push(['Unclassified microtheme',unclassifiedThemes,'__unclassified__']);
   themeCounts.sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
   const themeMax=Math.max(1,...themeCounts.map(([,count])=>count));
   const microthemeChart=selectedSubject?`<section class="panel civils-topic-panel civils-microtheme-chart" aria-label="${esc(selectedSubject)} questions by microtheme"><div class="panel-heading"><div><span class="eyebrow">MICROTHEME FREQUENCY</span><h2>${esc(selectedSubject)}</h2><p>Mains questions by microtheme, 2013 onwards</p></div><span class="result-count">${themeCounts.reduce((sum,[,count])=>sum+count,0)} questions</span></div><div class="civils-microtheme-bars">${themeCounts.map(([name,count,key])=>`<button type="button" class="civils-microtheme-row ${civilsFilters.theme===key?'is-active':''}" data-civils-theme="${esc(key)}" aria-pressed="${civilsFilters.theme===key}" aria-label="Filter ${esc(selectedSubject)} by ${esc(name)}: ${count} questions"><span class="civils-microtheme-name">${esc(name)}</span><span class="civils-microtheme-track"><i style="--bar-width:${Math.max(3,Math.round(count/themeMax*100))}%"></i></span><b>${count}</b></button>`).join('')||'<p class="civils-microtheme-empty">No microtheme assignments for this subject yet.</p>'}</div></section>`:'';
@@ -227,7 +233,7 @@ function renderCivilsExplorer(paper){
     const hide=key=>Boolean(civilsFilters[`hide_${key}`]||groupArea===key),marks=cleanMark(q.marks);
     return `<article class="question-card civils-question-card" data-question-card="${esc(q.id)}" tabindex="-1"><div class="civils-question-meta"><div class="civils-question-tags">${hide('paper')?'':`<span class="civils-paper-badge">${esc(q.paper)}</span>`}${hide('year')?'':`<span class="civils-year-badge">${q.year}</span>`}</div><div class="civils-question-taxonomy">${hide('subject')||!q.subject?'':`<span class="civils-taxonomy subject"><small>Subject</small>${esc(q.subject)}</span>`}${hide('theme')||!q.theme?'':`<span class="civils-taxonomy microtheme"><small>Microtheme</small>${esc(q.theme)}</span>`}${hide('area')||!q.area?'':`<span class="civils-taxonomy syllabus"><small>Syllabus</small><span>${esc(q.area)}</span></span>`}</div></div><p class="question-text civils-question-text">${esc(stripHindiQuestionText(q.text))}</p>${!hide('marks')&&marks!=null&&marks!==5?`<span class="civils-mark-badge civils-mark-after-question">${marks} marks</span>`:''}<div class="civils-question-actions">${questionPractice(q,practiced)}${answerDisclosure(q)}</div></article>`;
   }).join('')}`).join('')||'<div class="empty-state"><b>No questions match these filters</b><p>Clear a filter or broaden your search.</p></div>';
-  const table=`<section class="civils-question-browser" id="civils-questions"><div class="civils-search-launch"><button type="button" class="civils-search-dialog-button" data-action="open-civils-filters"><span aria-hidden="true">⌕</span><span><b>Search and filter questions</b><small>Choose year, subject, microtheme, syllabus and marks</small></span><span class="civils-search-arrow" aria-hidden="true">↗</span></button><label class="civils-inline-search"><span class="sr-only">Search question text</span><input class="input" id="civils-question-search" aria-label="Search questions" value="${esc(civilsSearch)}" placeholder="Search questions…"></label></div>${civilsSyncError?`<div class="civils-sync-error" role="status">Question sync needs attention: ${esc(civilsSyncError)} <button type="button" class="ghost-btn" data-civils-retry-sync>Retry sync</button></div>`:''}<h2 class="civils-filtered-count">${esc(paper)} · ${filtered.length.toLocaleString()} questions</h2><div class="civils-question-list">${groups}</div></section>`;
+  const table=`<section class="civils-question-browser" id="civils-questions"><div class="civils-search-launch"><button type="button" class="civils-search-dialog-button" data-action="open-civils-filters"><span aria-hidden="true">⌕</span><span><b>Search and filter questions</b><small>Choose year, subject, microtheme, syllabus and marks</small></span><span class="civils-search-arrow" aria-hidden="true">↗</span></button><label class="civils-inline-search"><span class="sr-only">Search question text</span><input class="input" id="civils-question-search" aria-label="Search questions" value="${esc(civilsSearch)}" placeholder="Search questions…"></label></div><h2 class="civils-filtered-count">${esc(paper)} · ${filtered.length.toLocaleString()} questions</h2><div class="civils-question-list">${groups}</div></section>`;
   return `<div class="civils-explorer">${paper==='GS4'?'':heatmap}${microthemeChart}${table}</div>`;
 }
 function openCivilsFilterDialog(){
@@ -441,11 +447,13 @@ async function saveAnswer(id,inline=false){
 function importModal(){modal('Import verified questions','Upload a JSON or CSV file. Existing questions are skipped by year, paper, number and text.',`<div class="form-field"><label>Question file</label><input type="file" id="question-file" accept=".json,.csv,application/json,text/csv"></div><p class="field-hint">JSON: an array of objects. CSV: headers such as year,paper,text,number,subject,syllabusArea,theme,kind (question, case_study, essay), marks,wordLimit.</p><div class="form-field"><label>Paste JSON instead</label><textarea id="question-json" placeholder='[{"year":2023,"paper":"GS2","number":1,"text":"...","subject":"Polity","theme":"Federalism"}]'></textarea></div><div class="field-hint">Review classifications before importing. Accepted paper labels: ${PAPERS.join(', ')}.</div>`,`<button class="secondary-btn" data-close>Cancel</button><button class="primary-btn" data-action="do-import">Validate & import</button>`)}
 function parseCSV(s){let rows=s.trim().split(/\r?\n/).map(line=>{let out=[],cur='',quote=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'){if(quote&&line[i+1]==='"'){cur+='"';i++}else quote=!quote}else if(c===','&&!quote){out.push(cur);cur=''}else cur+=c}out.push(cur);return out});let heads=rows.shift().map(x=>x.trim());return rows.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(heads.map((h,i)=>[h,r[i]||''])))}
 function normalizeQuestionIdentity(text){return String(text||'').normalize('NFKC').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
+function questionIdentityMatches(candidate,records){const text=normalizeQuestionIdentity(candidate.text);return records.filter(old=>old.paper===candidate.paper&&Number(old.year)===Number(candidate.year)&&normalizeQuestionIdentity(old.text)===text)}
 function questionIdentityMatch(candidate,records){
-  const samePaperYear=records.filter(old=>old.year===candidate.year&&old.paper===candidate.paper),text=normalizeQuestionIdentity(candidate.text),number=String(candidate.number||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9]+/g,'');
+  const samePaperYear=records.filter(old=>Number(old.year)===Number(candidate.year)&&old.paper===candidate.paper),text=normalizeQuestionIdentity(candidate.text),number=String(candidate.number||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9]+/g,'');
   const numberOf=q=>String(q.number||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9]+/g,'');
   const exact=samePaperYear.filter(old=>normalizeQuestionIdentity(old.text)===text);
   if(exact.length===1)return exact[0];
+  if(exact.length>1)return exact.sort((a,b)=>{const score=q=>Object.keys(db.practice||{}).filter(key=>key.endsWith(`:${q.id}`)).length*2+(db.answers?.[q.id]?1:0);return score(b)-score(a)||String(a.id).localeCompare(String(b.id))})[0];
   if(text.length>80){const ranked=samePaperYear.map(old=>({old,oldText:normalizeQuestionIdentity(old.text)})).filter(x=>Math.abs(x.oldText.length-text.length)<=Math.max(8,text.length*.025)).map(x=>({...x,score:questionTextSimilarity(text,x.oldText)})).sort((a,b)=>b.score-a.score);if(ranked[0]?.score>=.985&&(!ranked[1]||ranked[0].score-ranked[1].score>=.025))return ranked[0].old}
   if(number){
     const numbered=samePaperYear.filter(old=>numberOf(old)===number);
@@ -505,7 +513,7 @@ document.addEventListener('click',e=>{const year=e.target.closest('[data-psir-ye
 document.addEventListener('submit',e=>{if(e.target.id==='access-form'){e.preventDefault();supabaseSignIn()}else if(e.target.id==='join-form'){e.preventDefault();supabaseSignUp()}});
 document.addEventListener('click',e=>{
   const target=e.target instanceof Element?e.target:null;if(!target)return;
-  if(target.closest('[data-civils-retry-sync]')){civilsSyncError='';civilsSyncComplete=false;syncCivilsBankToWorkspace().finally(()=>renderPyq());renderPyq();return}if(target.closest('[data-civils-retry]')){civilsBank=null;civilsBankPromise=null;loadCivilsBank().then(()=>renderPyq()).catch(()=>renderPyq());renderPyq();return}
+if(target.closest('[data-civils-retry]')){civilsBank=null;civilsBankPromise=null;loadCivilsBank().then(()=>renderPyq()).catch(()=>renderPyq());renderPyq();return}
   const clear=target.closest('[data-civils-clear]');if(clear){civilsFilters={paper:pyqPaper,subject:'',theme:'',year:'',syllabus:'',marks:''};civilsSubjectQuery='';civilsSearch='';renderPyq();return}
   const subject=target.closest('[data-civils-subject]');if(subject){const name=subject.dataset.civilsSubject,isYearCell=Boolean(subject.dataset.civilsYear),selected=isYearCell||civilsFilters.subject!==name,targetPaper=gsPaperForSubject(name);pyqPaper=targetPaper;civilsFilters={...civilsFilters,paper:targetPaper,subject:selected?name:'',theme:'',year:selected?(subject.dataset.civilsYear||''):'',syllabus:'',marks:''};pyqSubtab=targetPaper==='GS4'?'microthemes':'heatmap';syncPyqRoute();renderPyq();if($('#civils-questions'))$('#civils-questions').scrollIntoView({behavior:'smooth',block:'start'});return}
   const theme=target.closest('[data-civils-theme]');if(theme){civilsFilters.theme=civilsFilters.theme===theme.dataset.civilsTheme?'':theme.dataset.civilsTheme;civilsFilters.year='';civilsFilters.syllabus='';syncPyqRoute();renderPyq();requestAnimationFrame(()=>$('#civils-questions')?.scrollIntoView({behavior:'smooth',block:'start'}));return}
